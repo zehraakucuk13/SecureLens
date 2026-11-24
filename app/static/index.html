@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SecureLens offline agentic source code security auditor">
+  <title>SecureLens</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><circle cx="14" cy="14" r="8"></circle><path d="m20 20 7 7"></path><path d="M14 9v10M9 14h10"></path></svg>
+        </div>
+        <div>
+          <div class="brand-name">SecureLens</div>
+          <div class="brand-edition">OFFLINE AUDITOR</div>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <button class="nav-item active" type="button" data-view="scan">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16M4 12h10M4 18.5h7"></path><circle cx="18" cy="16" r="3"></circle><path d="m20.2 18.2 2 2"></path></svg>
+          <span>New Scan</span>
+        </button>
+        <button class="nav-item" type="button" data-view="history">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.6"></path><path d="M4 4v4.6h4.6M12 7.5V12l3 2"></path></svg>
+          <span>Scan History</span>
+        </button>
+        <button class="nav-item" type="button" data-view="system">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h3M14 9h3M7 15h10"></path></svg>
+          <span>System Status</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+      <div class="privacy-card">
+        <div class="privacy-line"><span class="status-dot"></span><span>LOCAL MODE</span></div>
+        <p>Source stays on this machine and is never executed.</p>
+      </div>
+      <div class="sidebar-meta">
+        <span>ENGINE</span>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" type="button" aria-label="Toggle navigation">
+          <span></span><span></span><span></span>
+        </button>
+        <div>
+          <p class="eyebrow" id="page-eyebrow">SECURITY WORKSPACE</p>
+          <h1 id="page-title">New security scan</h1>
+        </div>
+        <div class="topbar-status">
+          <span class="connection-indicator" id="connection-indicator"></span>
+          <div><span>MODEL</span><strong id="model-name">Checking</strong></div>
+        </div>
+      </header>
+
+      <section class="view active" id="view-scan" aria-labelledby="page-title">
+        <div class="intro-row">
+          <div>
+            <p class="section-kicker">SOURCE REVIEW</p>
+            <h2>Inspect code through a security lens.</h2>
+            <p class="section-copy">Static analysis, local retrieval, and independent AI verification. Nothing leaves your machine.</p>
+          </div>
+          <div class="language-strip" aria-label="Supported languages">
+            <span>PYTHON</span><span>JAVASCRIPT</span><span>TYPESCRIPT</span>
+          </div>
+        </div>
+
+        <div class="scan-layout" id="scan-workspace">
+          <section class="panel source-panel">
+            <div class="panel-head">
+              <div><span class="panel-index">01</span><h3>Add source</h3></div>
+              <div class="source-tabs" role="tablist">
+                <button class="source-tab active" id="paste-tab" type="button" data-source="paste">Paste code</button>
+                <button class="source-tab" id="upload-tab" type="button" data-source="upload">Upload files</button>
+              </div>
+            </div>
+
+            <div class="source-pane active" id="paste-pane">
+              <div class="editor-meta">
+                <label class="field compact-field"><span>FILE NAME</span><input id="filename" type="text" value="snippet.py" maxlength="120" spellcheck="false"></label>
+                <label class="field compact-field"><span>LANGUAGE</span><select id="language"><option value="python">Python</option><option value="javascript">JavaScript / TypeScript</option></select></label>
+              </div>
+              <div class="code-editor-wrap">
+                <div class="editor-chrome"><span></span><span></span><span></span><small>UNTRUSTED SOURCE / READ ONLY DURING ANALYSIS</small></div>
+                <textarea id="code-input" spellcheck="false" aria-label="Source code" placeholder="# Paste source code here&#10;&#10;def process_input(value):&#10;    pass"></textarea>
+              </div>
+            </div>
+
+            <div class="source-pane" id="upload-pane">
+              <input id="file-input" type="file" accept=".py,.js,.jsx,.mjs,.cjs,.ts,.tsx,.zip" multiple hidden>
+              <button class="drop-zone" id="drop-zone" type="button">
+                <span class="drop-icon">
+                  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 22V7M10 13l6-6 6 6"></path><path d="M7 19v6h18v-6"></path></svg>
+                </span>
+                <strong>Drop source files here</strong>
+                <span>or select files from this computer</span>
+                <small>.PY, .JS, .TS, .ZIP / 10 MB MAXIMUM</small>
+              </button>
+              <div class="file-list" id="file-list"></div>
+            </div>
+          </section>
+
+          <aside class="panel configuration-panel">
+            <div class="panel-head simple"><div><span class="panel-index">02</span><h3>Configure</h3></div></div>
+            <fieldset class="mode-selector">
+              <legend>ANALYSIS DEPTH</legend>
+              <label class="mode-option active">
+                <input type="radio" name="mode" value="standard" checked>
+                <span><strong>Standard</strong><small>Static, RAG, analyst and verifier</small></span>
+                <i></i>
+              </label>
+              <label class="mode-option">
+                <input type="radio" name="mode" value="deep">
+                <span><strong>Deep review</strong><small>More code context and knowledge</small></span>
+                <i></i>
+              </label>
+            </fieldset>
+            <div class="pipeline-preview">
+              <span>PIPELINE</span>
+              <ol>
+                <li><b>01</b><div><strong>Static engine</strong><small>Rules and data flow</small></div></li>
+                <li><b>02</b><div><strong>Local retrieval</strong><small>CWE knowledge base</small></div></li>
+                <li><b>03</b><div><strong>AI analyst</strong><small>Contextual review</small></div></li>
+                <li><b>04</b><div><strong>Verifier</strong><small>Independent challenge</small></div></li>
+              </ol>
+            </div>
+            <div class="safety-note">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.4 3 7.6 7.5 9.5 4.5-1.9 7.5-5.1 7.5-9.5V6L12 3Z"></path><path d="m9 12 2 2 4-5"></path></svg>
+              <p><strong>Safe analysis boundary</strong><span>Uploaded programs are parsed as text. SecureLens never runs them.</span></p>
+            </div>
+            <button class="primary-button" id="start-scan" type="button"><span>Run security scan</span><i></i></button>
+          </aside>
+        </div>
+
+        <section class="progress-panel hidden" id="progress-panel" aria-live="polite">
+          <div class="progress-top"><div><span class="pulse-mark"></span><strong id="progress-stage">Preparing analysis</strong></div><span id="progress-percent">0%</span></div>
+          <div class="progress-track"><div id="progress-bar"></div></div>
+          <div class="progress-detail"><span id="progress-scan-id">SCAN</span><span>LOCAL PROCESSING</span></div>
+        </section>
+
+        <section class="results hidden" id="results-section">
+          <div class="results-heading">
+            <div><p class="section-kicker">ANALYSIS COMPLETE</p><h2>Security report</h2><p id="results-subtitle">Evidence-based findings from the local analysis pipeline.</p></div>
+            <div class="export-actions"><button class="secondary-button" id="export-md" type="button">Export Markdown</button><button class="secondary-button" id="export-json" type="button">Export JSON</button></div>
+          </div>
+
+          <div class="summary-grid">
+            <article class="risk-card panel"><span>RISK SCORE</span><div><strong id="risk-score">0</strong><small>/100</small></div><p id="risk-rating">LOW EXPOSURE</p></article>
+            <article class="metric-card panel"><span>CRITICAL</span><strong id="count-critical">0</strong><small>Immediate review</small></article>
+            <article class="metric-card panel"><span>HIGH</span><strong id="count-high">0</strong><small>Priority issues</small></article>
+            <article class="metric-card panel"><span>MEDIUM</span><strong id="count-medium">0</strong><small>Defense gaps</small></article>
+            <article class="metric-card panel"><span>LOW</span><strong id="count-low">0</strong><small>Hardening items</small></article>
+          </div>
+
+          <div class="report-layout">
+            <section class="findings-column">
+              <div class="findings-toolbar">
+                <div><h3>Findings</h3><span id="finding-total">0 RESULTS</span></div>
+                <label><span>FILTER</span><select id="severity-filter"><option value="all">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+              </div>
+              <div class="findings-list" id="findings-list"></div>
+            </section>
+            <aside class="report-aside">
+              <section class="panel report-meta"><span class="aside-label">REVIEW STATUS</span><strong id="ai-status">Checking</strong><p id="ai-detail"></p></section>
+              <section class="panel report-meta"><span class="aside-label">SCAN SCOPE</span><div class="meta-rows" id="scan-scope"></div></section>
+              <section class="panel report-meta"><span class="aside-label">RETRIEVED KNOWLEDGE</span><div class="knowledge-list" id="knowledge-list"></div></section>
+            </aside>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" id="view-history">
+        <div class="intro-row"><div><p class="section-kicker">LOCAL RECORDS</p><h2>Scan history</h2><p class="section-copy">Reports are stored only in the local SecureLens database.</p></div><button class="secondary-button" id="refresh-history" type="button">Refresh records</button></div>
+        <section class="panel table-panel">
+          <div class="history-table-head"><span>SCAN</span><span>STATUS</span><span>FINDINGS</span><span>RISK</span><span>CREATED</span></div>
+          <div id="history-list" class="history-list"><div class="empty-state compact">No scans recorded yet.</div></div>
+        </section>
+      </section>
+
+      <section class="view" id="view-system">
+        <div class="intro-row"><div><p class="section-kicker">RUNTIME</p><h2>System status</h2><p class="section-copy">Verify every local component before an assessed scan.</p></div><button class="secondary-button" id="refresh-system" type="button">Run health check</button></div>
+        <div class="system-grid">
+          <article class="system-card panel"><div class="system-card-top"><span class="system-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9h10M7 14h6"></path></svg></span><span class="health-badge" id="app-health">CHECKING</span></div><h3>SecureLens Engine</h3><p>Local API, storage, and analysis orchestrator.</p><div class="system-value" id="app-version">Offline mode enabled</div></article>
+          <article class="system-card panel"><div class="system-card-top"><span class="system-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"></path><path d="M8 11h.01M12 11h.01M16 11h.01M8 20h8"></path></svg></span><span class="health-badge" id="ollama-health">CHECKING</span></div><h3>Ollama Runtime</h3><p>Local inference service for the analyst and verifier.</p><div class="system-value" id="ollama-value">Checking connection</div></article>
+          <article class="system-card panel"><div class="system-card-top"><span class="system-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M8 9h8M8 12h8M8 15h5"></path></svg></span><span class="health-badge" id="rag-health">CHECKING</span></div><h3>Local Knowledge</h3><p>Curated secure-coding evidence used during retrieval.</p><div class="system-value" id="rag-value">Loading index</div></article>
+          <article class="system-card panel"><div class="system-card-top"><span class="system-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"></path><path d="M4 9h16M8 5v14"></path></svg></span><span class="health-badge" id="storage-health">CHECKING</span></div><h3>Local Storage</h3><p>SQLite history database with no source-code retention.</p><div class="system-value" id="storage-value">Checking database</div></article>
+        </div>
+        <section class="panel boundary-panel">
+          <div><span class="panel-index">SECURITY BOUNDARY</span><h3>Designed for untrusted source</h3></div>
+          <div class="boundary-grid"><p><strong>No code execution</strong><span>Source is parsed and pattern-matched only.</span></p><p><strong>No cloud dependency</strong><span>Inference and retrieval stay on the local host.</span></p><p><strong>Restricted uploads</strong><span>Type, size, count, path, and archive limits are enforced.</span></p><p><strong>Minimal retention</strong><span>Reports are stored; uploaded source is not persisted.</span></p></div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>
