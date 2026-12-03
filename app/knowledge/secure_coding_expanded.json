@@ -74,13 +74,13 @@
   {
     "id": "CWE-639",
     "title": "Authorization Bypass Through User-Controlled Key",
-    "keywords": ["idor", "object id", "record id", "user id", "tenant id", "ownership", "horizontal privilege"],
+    "keywords": ["idor", "object id", "record id", "user id", "tenant id", "workspace_id", "organization_id", "ownership", "horizontal privilege"],
     "summary": "Changing a user-controlled identifier selects another protected object without an ownership or policy check.",
-    "detection": "Trace path, query, and body identifiers into database lookups and confirm authorization is applied to the returned object.",
+    "detection": "Follow a caller-selected identifier into database, cache, or mapping lookups. Check authorization against the returned record and the caller's tenant or workspace.",
     "remediation": "Scope queries to the authenticated principal or tenant and authorize the resolved object before returning or changing it.",
     "reference": "https://cwe.mitre.org/data/definitions/639.html",
     "owasp": "A01:2025 Broken Access Control",
-    "signals": ["findById from request", "sequential identifier", "ownership check missing", "tenant filter absent"],
+    "signals": ["findById from request", "record lookup by key", "ownership check missing", "tenant or workspace filter absent"],
     "safe_pattern": "Query by both object identifier and authorized owner or tenant, then enforce the action policy."
   },
   {
@@ -117,6 +117,7 @@
     "reference": "https://cwe.mitre.org/data/definitions/601.html",
     "owasp": "A01:2025 Broken Access Control",
     "signals": ["redirect(request parameter)", "startsWith validation", "scheme-relative URL", "unvalidated callback"],
+    "code_signals": ["res.redirect", "response.redirect", "RedirectResponse", "HttpResponseRedirect", "sendRedirect"],
     "safe_pattern": "Map a short destination key to a fixed server-side URL rather than accepting arbitrary URLs."
   },
   {
@@ -160,11 +161,12 @@
     "title": "Insertion of Sensitive Information into Log File",
     "keywords": ["logging", "password", "token", "authorization header", "personal data", "secret", "request body"],
     "summary": "Logs contain credentials, tokens, personal data, or other sensitive values that readers of the log should not receive.",
-    "detection": "Trace secrets and sensitive request fields into logging, tracing, analytics, and exception context.",
+    "detection": "Check the logging, tracing, or analytics call for a raw password, credential, authentication header, or session token. Trace the logged value back to its origin and check that it is redacted before use.",
     "remediation": "Use structured allow-list logging and redact or omit credentials, session identifiers, personal data, and raw request bodies.",
     "reference": "https://cwe.mitre.org/data/definitions/532.html",
     "owasp": "A09:2025 Security Logging and Alerting Failures",
     "signals": ["logs Authorization header", "logs password", "logs full request", "exception includes token"],
+    "code_signals": ["logger.info", "logger.debug", "logging.info", "logging.debug", "console.log", "access_token"],
     "safe_pattern": "Log event type, actor identifier, result, and correlation ID without secret values."
   },
   {
@@ -213,6 +215,7 @@
     "reference": "https://cwe.mitre.org/data/definitions/1004.html",
     "owasp": "A07:2025 Authentication Failures",
     "signals": ["httponly false", "session token in JavaScript cookie", "bearer token in localStorage", "manual cookie header"],
+    "code_signals": ["HttpOnly", "res.cookie", "set_cookie"],
     "safe_pattern": "Store the session identifier in a Secure, HttpOnly, SameSite cookie."
   },
   {
@@ -261,6 +264,7 @@
     "reference": "https://cwe.mitre.org/data/definitions/347.html",
     "owasp": "A08:2025 Software or Data Integrity Failures",
     "signals": ["decode without verify", "accepts none algorithm", "uses untrusted key URL", "verification exception ignored"],
+    "code_signals": ["jwt.decode", "jwt.verify", "verify_signature", "verifySignature"],
     "safe_pattern": "Verify with a pinned algorithm and trusted key, then validate issuer, audience, lifetime, and required claims."
   },
   {
@@ -273,6 +277,7 @@
     "reference": "https://cwe.mitre.org/data/definitions/915.html",
     "owasp": "A01:2025 Broken Access Control",
     "signals": ["Object.assign model request body", "model update with body", "spread request into entity", "role field writable"],
+    "code_signals": ["Object.assign", "update_attributes", "updateAttributes"],
     "safe_pattern": "Construct an update object field by field from a validated DTO that excludes privileged attributes."
   },
   {
@@ -333,6 +338,7 @@
     "reference": "https://cwe.mitre.org/data/definitions/942.html",
     "owasp": "A02:2025 Security Misconfiguration",
     "signals": ["reflects Origin", "wildcard with credentials", "substring domain match", "null origin trusted"],
+    "code_signals": ["Access-Control-Allow-Origin", "Access-Control-Allow-Credentials", "allow_origins", "CorsConfiguration"],
     "safe_pattern": "Parse and compare the complete origin against an exact configured allow-list."
   }
 ]

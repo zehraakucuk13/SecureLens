@@ -14,48 +14,41 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
-try {
-    docker info *> $null
-} catch {
-    Write-Host "Docker Desktop is not running. Start it and try again."
-    exit 1
+docker compose up --detach --no-build --pull never --wait --wait-timeout 60
+if ($LASTEXITCODE -ne 0) {
+    throw "SecureLens could not start. Check Docker, the prepared securelens:local image, and the Compose output."
 }
 
-if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
-    Write-Host "Ollama is not installed. Run setup.ps1 for instructions."
-    exit 1
+$Binding = docker compose port securelens 8000
+if ($LASTEXITCODE -ne 0 -or [string]$Binding -notmatch ':(\d+)\s*$') {
+    throw "Could not determine the published SecureLens port."
 }
+$Url = "http://127.0.0.1:$($Matches[1])"
 
-if (-not (Get-Process -Name "ollama" -ErrorAction SilentlyContinue)) {
-    Start-Process -FilePath "ollama" -ArgumentList "serve" -WindowStyle Hidden
-    Start-Sleep -Seconds 3
-}
-
-$InstalledModels = ollama list 2>$null | Out-String
-if ($InstalledModels -notmatch "qwen2\.5-coder:3b") {
-    Write-Host "The required qwen2.5-coder:3b model is missing. Run setup.ps1 while online."
-    exit 1
-}
-
-docker compose up --detach --build
-
-$Port = 8765
-if (Test-Path -LiteralPath ".env") {
-    $PortLine = Get-Content -LiteralPath ".env" | Where-Object { $_ -match '^SECURELENS_PORT=' } | Select-Object -First 1
-    if ($PortLine) { $Port = [int](($PortLine -split '=', 2)[1]) }
-}
-$Url = "http://localhost:$Port"
-
-for ($Attempt = 0; $Attempt -lt 30; $Attempt++) {
+$Health = Invoke-RestMethod -Uri "$Url/api/health" -TimeoutSec 5
+if ($Health.ai_enabled -and -not $Health.ollama.reachable -and
+    (Get-Command ollama -ErrorAction SilentlyContinue) -and
+    -not (Get-Process -Name "ollama" -ErrorAction SilentlyContinue)) {
+    $SavedCloud = $env:OLLAMA_NO_CLOUD
     try {
-        $Response = Invoke-WebRequest -Uri "$Url/api/config" -UseBasicParsing -TimeoutSec 2
-        if ($Response.StatusCode -eq 200) { break }
-    } catch {
+        $env:OLLAMA_NO_CLOUD = "1"
+        Start-Process -FilePath "ollama" -ArgumentList "serve" -WindowStyle Hidden
+    } finally {
+        $env:OLLAMA_NO_CLOUD = $SavedCloud
+    }
+    for ($Attempt = 0; $Attempt -lt 5; $Attempt++) {
         Start-Sleep -Seconds 1
+        $Health = Invoke-RestMethod -Uri "$Url/api/health" -TimeoutSec 5
+        if ($Health.ollama.reachable) { break }
     }
 }
 
 Write-Host "SecureLens is available at $Url" -ForegroundColor Magenta
+if ($Health.ai_enabled -and -not $Health.ollama.reachable) {
+    Write-Warning "The WebUI is ready. Ollama is unreachable; only static and RAG analysis are available."
+} elseif ($Health.ai_enabled -and -not $Health.ollama.model_available) {
+    Write-Warning "The WebUI is ready. The configured model $($Health.ollama.model) is missing."
+}
 Write-Host "Use .\stop.ps1 to stop the local application."
 if (-not $NoBrowser) {
     Start-Process $Url

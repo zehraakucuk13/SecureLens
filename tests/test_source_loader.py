@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import unittest
 import zipfile
+from unittest.mock import patch
 
 from app.source_loader import SourceValidationError, load_zip
 
@@ -33,6 +34,12 @@ class SourceLoaderTests(unittest.TestCase):
             archive.writestr("binary.py", b"\x00\x01\x02")
         with self.assertRaises(SourceValidationError):
             load_zip(buffer.getvalue())
+
+    def test_unreadable_archive_member_is_reported_as_a_validation_error(self) -> None:
+        content = make_zip({"src/main.py": "print('safe')"})
+        with patch.object(zipfile.ZipFile, "read", side_effect=zipfile.BadZipFile("Unreadable member")):
+            with self.assertRaisesRegex(SourceValidationError, "Unreadable archive member"):
+                load_zip(content)
 
 
 if __name__ == "__main__":

@@ -9,16 +9,39 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from .models import SourceFile
 
-TOKEN_PATTERN = re.compile(r"[a-zA-Z0-9_.-]{2,}")
+
+TOKEN_PATTERN = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]+")
+IDENTIFIER_BOUNDARY = re.compile(r"[_.-]+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 
 
 def _tokens(value: str) -> list[str]:
-    return [token.lower() for token in TOKEN_PATTERN.findall(value)]
+    tokens = []
+    for match in TOKEN_PATTERN.finditer(value):
+        term = match.group().rstrip(".-")
+        spellings = [term, *term.split("."), *IDENTIFIER_BOUNDARY.split(term)]
+        tokens.extend(dict.fromkeys(part.lower() for part in spellings if len(part) >= 2))
+    return tokens
+
+
+def source_query(sources: list[SourceFile]) -> str:
+    if not sources:
+        return ""
+    # Give each file a share of the budget and sample both ends of large files.
+    per_file = min(4000, 16000 // len(sources))
+    parts = []
+    for source in sources:
+        content = source.content
+        if len(content) > per_file:
+            head = per_file // 2
+            content = f"{content[:head]} {content[len(content) - (per_file - head):]}"
+        parts.extend((source.language, source.name, content))
+    return " ".join(parts)
 
 
 class KnowledgeBase:
-    """Local TF-IDF-style retriever with an exact CWE boost."""
+    """Local TF-IDF-style retriever with CWE hints and exact API matches."""
 
     def __init__(self, path: Path | None = None) -> None:
         if path is not None:
@@ -41,15 +64,17 @@ class KnowledgeBase:
                 seen_ids.add(entry_id)
                 self.entries.append(entry)
         self._documents = [
-            _tokens(" ".join([
+            Counter(_tokens(" ".join([
                 entry["id"], entry["title"], *entry["keywords"], entry["summary"], entry["detection"],
                 entry["remediation"], entry.get("owasp", ""), *entry.get("signals", []), entry.get("safe_pattern", ""),
-            ]))
+                *entry.get("code_signals", []),
+            ])))
             for entry in self.entries
         ]
+        self._code_signals = [set(term.lower() for term in entry.get("code_signals", [])) for entry in self.entries]
         document_frequency: Counter[str] = Counter()
         for document in self._documents:
-            document_frequency.update(set(document))
+            document_frequency.update(document.keys())
         total = max(len(self._documents), 1)
         self._idf = {term: math.log((total + 1) / (frequency + 1)) + 1 for term, frequency in document_frequency.items()}
 
@@ -57,17 +82,17 @@ class KnowledgeBase:
         query_terms = Counter(_tokens(query))
         hints = {hint.upper() for hint in (cwe_hints or [])}
         scores: list[tuple[float, dict[str, Any]]] = []
-        for entry, document in zip(self.entries, self._documents, strict=True):
-            document_terms = Counter(document)
+        for entry, document, code_signals in zip(self.entries, self._documents, self._code_signals, strict=True):
             score = sum(
-                min(count, document_terms.get(term, 0)) * self._idf.get(term, 1.0)
+                min(count, document.get(term, 0), 2) * self._idf.get(term, 1.0)
                 for term, count in query_terms.items()
             )
+            score += 5.0 * len(code_signals & query_terms.keys())
             if entry["id"].upper() in hints:
                 score += 25.0
             if score > 0:
                 scores.append((score, entry))
-        scores.sort(key=lambda item: (-item[0], item[1]["id"]))
+        scores.sort(key=lambda item: (item[1]["id"].upper() not in hints, -item[0], item[1]["id"]))
         if not scores:
             scores = [(0.0, entry) for entry in self.entries[:limit]]
         return [{**entry, "retrieval_score": round(score, 3)} for score, entry in scores[:limit]]

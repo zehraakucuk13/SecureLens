@@ -18,8 +18,6 @@ services:
       OLLAMA_TIMEOUT_SECONDS: ${OLLAMA_TIMEOUT_SECONDS:-600}
     volumes:
       - securelens_data:/app/data
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     networks:
       - securelens_local
     read_only: true

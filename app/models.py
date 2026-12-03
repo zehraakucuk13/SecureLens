@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
+from pathlib import PurePosixPath
 from typing import Any
 
 
@@ -11,6 +12,34 @@ class SourceFile:
     name: str
     language: str
     content: str
+
+
+def distinguish_source_files(sources: list[SourceFile]) -> list[SourceFile]:
+    """Assign unique report paths while preserving the original paths of other files."""
+    reserved_names = {source.name for source in sources}
+    if len(reserved_names) == len(sources):
+        return sources
+
+    distinct: list[SourceFile] = []
+    next_suffix: dict[str, int] = {}
+    for source in sources:
+        name = source.name
+        if name not in next_suffix:
+            next_suffix[name] = 2
+            distinct.append(source)
+            continue
+
+        suffix = PurePosixPath(name).suffix
+        stem = name.removesuffix(suffix)
+        number = next_suffix[name]
+        candidate = f"{stem} ({number}){suffix}"
+        while candidate in reserved_names:
+            number += 1
+            candidate = f"{stem} ({number}){suffix}"
+        next_suffix[name] = number + 1
+        reserved_names.add(candidate)
+        distinct.append(replace(source, name=candidate))
+    return distinct
 
 
 @dataclass(slots=True)

@@ -52,6 +52,20 @@ class ScannerTests(unittest.TestCase):
         findings = scan_sources([source])
         self.assertFalse(any(finding.cwe == "CWE-89" for finding in findings))
 
+    def test_duplicate_paths_keep_distinct_findings_and_preserve_reserved_names(self) -> None:
+        sources = [
+            SourceFile("src/check.py", "python", "import hashlib\nhashlib.md5(b'example')\n"),
+            SourceFile("src/check.py", "python", "import hashlib\nhashlib.sha1(b'example')\n"),
+            SourceFile("src/check (2).py", "python", "print('safe')\n"),
+        ]
+        findings = scan_sources(sources)
+        self.assertEqual({(finding.file, finding.line, finding.cwe) for finding in findings}, {
+            ("src/check.py", 2, "CWE-327"),
+            ("src/check (3).py", 2, "CWE-327"),
+        })
+        self.assertEqual(len({finding.finding_id for finding in findings}), 2)
+        self.assertEqual([source.name for source in sources], ["src/check.py", "src/check.py", "src/check (2).py"])
+
     def test_python_request_path_to_send_file_is_detected(self) -> None:
         source = SourceFile(
             "download.py",

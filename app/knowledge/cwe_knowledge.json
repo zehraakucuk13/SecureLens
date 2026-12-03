@@ -6,25 +6,34 @@
     "summary": "Untrusted input reaches an operating-system command interpreter and can change the intended command.",
     "detection": "Trace request parameters, form fields, environment values, and process arguments into command execution APIs. Pay special attention to shell=True and string-built commands.",
     "remediation": "Avoid shell interpreters. Pass a fixed executable and a validated argument list. Apply strict allow-list validation when user input must select an argument.",
-    "reference": "https://cwe.mitre.org/data/definitions/78.html"
+    "reference": "https://cwe.mitre.org/data/definitions/78.html",
+    "signals": ["shell=True", "os.system", "child_process.exec", "external input used to choose arguments"],
+    "code_signals": ["os.system", "subprocess.run", "subprocess.popen", "child_process.exec", "execSync"],
+    "safe_pattern": "Call a fixed executable with a list of validated arguments and shell interpretation disabled."
   },
   {
     "id": "CWE-79",
     "title": "Cross-site Scripting",
     "keywords": ["xss", "innerhtml", "document.write", "html", "browser", "dom", "script"],
     "summary": "Untrusted content is inserted into an HTML or DOM execution context without context-aware output encoding.",
-    "detection": "Track user-controlled values into innerHTML, document.write, template output, or unsafe DOM insertion functions.",
+    "detection": "Trace request data, URL parameters, or messages into HTML rendering. Check the assignment or call that renders markup, such as innerHTML, document.write, or insertAdjacentHTML, for context-specific escaping or sanitization.",
     "remediation": "Use textContent for plain text and a proven context-aware sanitizer when HTML is required. Keep templating auto-escaping enabled.",
-    "reference": "https://cwe.mitre.org/data/definitions/79.html"
+    "reference": "https://cwe.mitre.org/data/definitions/79.html",
+    "signals": ["innerHTML", "outerHTML", "document.write", "template output marked safe"],
+    "code_signals": ["innerHTML", "outerHTML", "document.write", "insertAdjacentHTML", "dangerouslySetInnerHTML", "textContent"],
+    "safe_pattern": "Use textContent for plain text and enforce context-specific encoding at template output."
   },
   {
     "id": "CWE-89",
     "title": "SQL Injection",
     "keywords": ["sql", "query", "database", "execute", "cursor", "string concatenation", "f-string"],
     "summary": "Untrusted input changes the structure of a database query.",
-    "detection": "Trace request data into SQL execution and identify concatenation, interpolation, template literals, or formatting used to build queries.",
+    "detection": "At the SQL execute or query call, check whether external values become part of the statement text through concatenation, interpolation, a template literal, or string formatting. Look for SQL syntax such as SELECT, INSERT, UPDATE, and WHERE.",
     "remediation": "Use parameterized queries or prepared statements. Keep the SQL structure constant and pass user data separately.",
-    "reference": "https://cwe.mitre.org/data/definitions/89.html"
+    "reference": "https://cwe.mitre.org/data/definitions/89.html",
+    "signals": ["cursor.execute", "database.query", "interpolated SQL", "request data in query structure"],
+    "code_signals": ["db.execute", "cursor.execute", "database.query", "fetchone", "fetchall", "executemany", "executeQuery", "queryRaw"],
+    "safe_pattern": "Keep the statement text fixed and supply external values as separate bound parameters."
   },
   {
     "id": "CWE-22",
@@ -33,7 +42,10 @@
     "summary": "Untrusted path components allow access outside the intended directory.",
     "detection": "Trace filenames and path parameters into file-system operations. Check whether resolved paths are constrained to an approved root.",
     "remediation": "Resolve the candidate path, compare it against an explicit allowed root, and reject absolute paths or parent traversal. Prefer server-generated identifiers.",
-    "reference": "https://cwe.mitre.org/data/definitions/22.html"
+    "reference": "https://cwe.mitre.org/data/definitions/22.html",
+    "signals": ["send_file", "fs.readFile", "path.join", "external filename used in a file operation"],
+    "code_signals": ["send_file", "send_from_directory", "readFile", "readFileSync", "path.join", "is_relative_to"],
+    "safe_pattern": "Resolve the file to its canonical location and enforce that it is inside the authorized root."
   },
   {
     "id": "CWE-94",
@@ -42,7 +54,9 @@
     "summary": "Untrusted data is interpreted as executable source code.",
     "detection": "Find dynamic evaluation APIs and determine whether any part of the evaluated string can be influenced externally.",
     "remediation": "Replace dynamic evaluation with explicit parsing, allow-listed dispatch tables, or a constrained domain-specific parser.",
-    "reference": "https://cwe.mitre.org/data/definitions/94.html"
+    "reference": "https://cwe.mitre.org/data/definitions/94.html",
+    "signals": ["eval", "exec", "Function constructor", "user-supplied expressions"],
+    "safe_pattern": "Parse expected data and dispatch only to a fixed set of trusted operations."
   },
   {
     "id": "CWE-502",
@@ -51,7 +65,10 @@
     "summary": "Attacker-controlled serialized data can instantiate unexpected objects or trigger code execution.",
     "detection": "Identify unsafe object deserializers and trace the serialized payload back to files, requests, queues, or other trust boundaries.",
     "remediation": "Use a data-only format such as JSON with schema validation. If YAML is necessary, use a safe loader and validate the resulting structure.",
-    "reference": "https://cwe.mitre.org/data/definitions/502.html"
+    "reference": "https://cwe.mitre.org/data/definitions/502.html",
+    "signals": ["pickle.loads", "yaml.load", "object constructor during decoding", "untrusted serialized data"],
+    "code_signals": ["pickle.load", "pickle.loads", "yaml.load", "yaml.safe_load", "UnsafeLoader", "ObjectInputStream"],
+    "safe_pattern": "Decode a data-only format and validate its schema before constructing application objects."
   },
   {
     "id": "CWE-798",
@@ -60,7 +77,9 @@
     "summary": "A credential embedded in source code can be recovered from the repository or deployed artifact.",
     "detection": "Look for credential-like names assigned non-placeholder string literals and for embedded private keys or connection strings.",
     "remediation": "Load secrets from a dedicated secret store or protected environment configuration. Rotate any credential that has entered source control.",
-    "reference": "https://cwe.mitre.org/data/definitions/798.html"
+    "reference": "https://cwe.mitre.org/data/definitions/798.html",
+    "signals": ["api_key", "client_secret", "embedded private key", "credential literal in configuration"],
+    "safe_pattern": "Read credentials from protected runtime configuration and rotate any exposed value."
   },
   {
     "id": "CWE-327",
@@ -69,16 +88,21 @@
     "summary": "An obsolete or inappropriate cryptographic primitive does not provide the intended security property.",
     "detection": "Identify MD5, SHA-1, obsolete ciphers, static IVs, and non-cryptographic random number generators used for security decisions.",
     "remediation": "Use a current, purpose-specific primitive. For passwords use Argon2id, scrypt, or bcrypt; for integrity use SHA-256 or a keyed MAC as appropriate.",
-    "reference": "https://cwe.mitre.org/data/definitions/327.html"
+    "reference": "https://cwe.mitre.org/data/definitions/327.html",
+    "signals": ["hashlib.md5", "crypto.createHash", "password hashing", "randomness used for a security decision"],
+    "safe_pattern": "Select a primitive for the security purpose. Use Argon2id for passwords and a cryptographic random generator for secrets."
   },
   {
     "id": "CWE-295",
     "title": "Improper Certificate Validation",
     "keywords": ["tls", "ssl", "certificate", "verify false", "rejectunauthorized", "https"],
     "summary": "A TLS client accepts an invalid or untrusted certificate and loses server authentication.",
-    "detection": "Find disabled certificate verification, permissive trust callbacks, and hostname checks that always succeed.",
+    "detection": "Check TLS client settings at the connection call. Examples of disabled validation include requests verify=False, rejectUnauthorized set to false, and trust or hostname callbacks that always succeed.",
     "remediation": "Keep certificate and hostname verification enabled. Configure a narrow trust store for private certificate authorities.",
-    "reference": "https://cwe.mitre.org/data/definitions/295.html"
+    "reference": "https://cwe.mitre.org/data/definitions/295.html",
+    "signals": ["verify=False", "rejectUnauthorized", "permissive trust callback", "hostname verification"],
+    "code_signals": ["rejectUnauthorized", "checkServerIdentity", "CERT_NONE", "_create_unverified_context"],
+    "safe_pattern": "Keep hostname and certificate verification enabled and trust only the required certificate authorities."
   },
   {
     "id": "CWE-200",
@@ -87,7 +111,9 @@
     "summary": "Sensitive implementation or user data is exposed to an unauthorized party.",
     "detection": "Review debug modes, verbose errors, logging statements, response bodies, and exception handlers at trust boundaries.",
     "remediation": "Disable debug behavior in production, return generic errors, and redact credentials and personal data from logs.",
-    "reference": "https://cwe.mitre.org/data/definitions/200.html"
+    "reference": "https://cwe.mitre.org/data/definitions/200.html",
+    "signals": ["debug=True", "stack trace in response", "sensitive fields in serialization", "unredacted error log"],
+    "safe_pattern": "Return an allow-listed set of fields and keep diagnostics sanitized and access-controlled."
   },
   {
     "id": "CWE-400",
@@ -96,7 +122,9 @@
     "summary": "An attacker can cause excessive CPU, memory, disk, or other resource consumption.",
     "detection": "Inspect unbounded uploads, archive expansion, attacker-controlled allocation, catastrophic regular expressions, and loops without practical limits.",
     "remediation": "Apply strict size, count, time, concurrency, and expansion limits before expensive processing.",
-    "reference": "https://cwe.mitre.org/data/definitions/400.html"
+    "reference": "https://cwe.mitre.org/data/definitions/400.html",
+    "signals": ["archive expansion", "unbounded enqueue", "user-controlled allocation", "missing processing timeout"],
+    "safe_pattern": "Enforce per-request byte, item, and time budgets before starting expensive processing."
   },
   {
     "id": "CWE-918",
@@ -105,6 +133,8 @@
     "summary": "A server makes a network request to an attacker-selected destination.",
     "detection": "Trace URL parameters into HTTP clients and consider redirects, alternate address forms, DNS rebinding, and private address ranges.",
     "remediation": "Use an allow-list of schemes, hosts, and ports; resolve and validate destination addresses; disable redirects or validate every hop.",
-    "reference": "https://cwe.mitre.org/data/definitions/918.html"
+    "reference": "https://cwe.mitre.org/data/definitions/918.html",
+    "signals": ["requests.get", "fetch", "user-controlled destination", "automatic redirects"],
+    "safe_pattern": "Accept only approved destinations and enforce the same restrictions on redirects."
   }
 ]

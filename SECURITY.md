@@ -7,10 +7,10 @@ SecureLens is designed to inspect untrusted source code without executing it. Th
 - Uploaded source is decoded and parsed as data only.
 - Python analysis uses the standard-library AST parser. JavaScript and TypeScript analysis uses bounded text and data-flow rules.
 - The application does not invoke package managers, interpreters, compilers, or uploaded executables during a scan.
-- Source text is held in process memory for the duration of a scan and is not saved to the history database.
+- Full uploads are processed in memory. SQLite stores reports with file names and short evidence excerpts.
 - ZIP uploads are processed in memory. Files are never extracted to the host or container filesystem.
 - Archive member count, individual file size, total expanded size, expansion ratio, encryption, binary content, and paths are validated.
-- Ollama requests are sent only to the configured local endpoint.
+- Ollama requests connect directly to loopback or `host.docker.internal`, with proxies and redirects disabled. Run the host Ollama service in local-only mode as described in the README.
 
 ## Container restrictions
 

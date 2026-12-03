@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 from typing import Iterable
 
-from .models import Finding, SourceFile, sort_findings
+from .models import Finding, SourceFile, distinguish_source_files, sort_findings
 
 
 @dataclass(frozen=True, slots=True)
@@ -304,7 +304,7 @@ def _deduplicate(findings: Iterable[Finding]) -> list[Finding]:
 
 def scan_sources(sources: list[SourceFile]) -> list[Finding]:
     findings: list[Finding] = []
-    for source in sources:
+    for source in distinguish_source_files(sources):
         findings.extend(_regex_findings(source))
         if source.language == "python":
             findings.extend(_python_taint_findings(source))

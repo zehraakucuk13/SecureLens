@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import re
 import zipfile
+import zlib
 from pathlib import PurePosixPath
 
 from .config import settings
@@ -92,7 +93,10 @@ def load_zip(content: bytes) -> list[SourceFile]:
                 raise SourceValidationError("Expanded archive exceeds the total size limit.")
             if member.compress_size > 0 and member.file_size / member.compress_size > 150:
                 raise SourceValidationError("Archive expansion ratio is unsafe.")
-            data = archive.read(member)
+            try:
+                data = archive.read(member)
+            except (zipfile.BadZipFile, NotImplementedError, EOFError, zlib.error) as exc:
+                raise SourceValidationError(f"Unreadable archive member: {safe_name}") from exc
             files.append(SourceFile(safe_name, language, _decode(data, safe_name)))
     if not files:
         raise SourceValidationError("The archive contains no supported Python or JavaScript files.")

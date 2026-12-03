@@ -24,6 +24,7 @@ settings.data_dir.mkdir(parents=True, exist_ok=True)
 store = ScanStore(settings.database_path)
 pipeline = AnalysisPipeline()
 executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="securelens-scan")
+MAX_REQUEST_BODY_BYTES = settings.max_upload_bytes + 512 * 1024
 
 app = FastAPI(
     title="SecureLens API",
@@ -31,6 +32,8 @@ app = FastAPI(
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
+    max_body_size=MAX_REQUEST_BODY_BYTES,
+    form_limits={"max_files": settings.max_files, "max_part_size": settings.max_file_bytes},
 )
 
 STATIC_DIR = BASE_DIR / "app" / "static"
@@ -43,7 +46,7 @@ async def security_headers(request: Request, call_next):
         content_length = request.headers.get("content-length")
         if content_length:
             try:
-                if int(content_length) > settings.max_upload_bytes + 512 * 1024:
+                if int(content_length) > MAX_REQUEST_BODY_BYTES:
                     return JSONResponse({"detail": "Request exceeds the configured upload limit."}, status_code=413)
             except ValueError:
                 return JSONResponse({"detail": "Invalid Content-Length header."}, status_code=400)
@@ -67,7 +70,7 @@ def index() -> FileResponse:
 @app.get("/api/health")
 def health() -> dict:
     ollama = pipeline.ollama.status() if settings.ai_enabled else {
-        "reachable": False, "model": settings.ollama_model, "model_available": False, "installed_models": []
+        "reachable": False, "model": pipeline.ollama.model, "model_available": False, "installed_models": []
     }
     return {
         "status": "ready",
@@ -94,6 +97,7 @@ async def create_scan(
         raise HTTPException(status_code=400, detail="Analysis mode must be standard or deep.")
     sources = []
     total_bytes = 0
+    expanded_bytes = 0
     try:
         if files:
             for upload in files:
@@ -101,8 +105,14 @@ async def create_scan(
                 total_bytes += len(content)
                 if total_bytes > settings.max_upload_bytes:
                     raise SourceValidationError("Combined uploads exceed the configured limit.")
-                sources.extend(load_uploaded(upload.filename or "source.txt", content, language))
+                loaded = load_uploaded(upload.filename or "source.txt", content, language)
+                expanded_bytes += sum(len(source.content.encode("utf-8")) for source in loaded)
+                if expanded_bytes > settings.max_upload_bytes:
+                    raise SourceValidationError("Combined source text exceeds the configured limit.")
+                sources.extend(loaded)
         if code.strip():
+            if expanded_bytes + len(code.encode("utf-8")) > settings.max_upload_bytes:
+                raise SourceValidationError("Combined source text exceeds the configured limit.")
             sources.extend(load_pasted(code, filename, language))
     except SourceValidationError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -155,7 +165,7 @@ def public_config() -> dict:
     return {
         "app_name": settings.app_name,
         "version": settings.app_version,
-        "model": settings.ollama_model,
+        "model": pipeline.ollama.model,
         "max_upload_mb": settings.max_upload_bytes // (1024 * 1024),
         "supported_extensions": [".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".zip"],
     }
