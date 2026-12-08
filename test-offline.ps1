@@ -40,7 +40,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Docker must be running with the prepared SecureLens image." }
     Write-Host "Cached Docker image ready: $($Service.image)"
 
-    [void](Read-Host "Wi-Fi'yi kapat, varsa Ethernet kablosunu cikar. Docker ve Ollama acik kalsin. Hazir olunca Enter")
+    [void](Read-Host "Turn off Wi-Fi and disconnect any Ethernet cable. Keep Docker and Ollama running, then press Enter")
     Confirm-Disconnected "Before startup"
 
     $Running = docker compose ps -q --status running securelens

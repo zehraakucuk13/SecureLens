@@ -4,22 +4,22 @@
 
 SecureLens supports Python, JavaScript, and TypeScript source. Uploaded programs are treated as untrusted text and are never executed.
 
-## Ders teslimi
+## Course delivery
 
-| Bilgi | Değer |
+| Information | Value |
 | --- | --- |
-| Grup numarası | 9 |
-| Lisans | [MIT](LICENSE) |
+| Group number | 9 |
+| License | [MIT](LICENSE) |
 
-| Grup üyesi | Öğrenci numarası |
+| Group member | Student number |
 | --- | --- |
 | Zülal Güneş | 23118080789 |
 | Fatma Zehra Küçük | 23118080700 |
 | Melih Çelik | 22112020010 |
 
-Teslim paketi, yerel RAG kayıtlarını, arama kodunu ve çalıştırılabilir örneği içerir. Paket içindeki `HOW_TO_IMPLEMENT.md`, Windows Ollama ve Ubuntu WSL kurulumunu, örnek sorguyu ve Ollama ile vektör embedding adımlarını açıklar. [rag.zip](rag.zip) · [Kurulum ve örnek çalıştırma rehberi](docs/HOW_TO_IMPLEMENT.md)
+The delivery package includes the local RAG records, retrieval code, and a runnable example. The included `HOW_TO_IMPLEMENT.md` explains Windows Ollama and Ubuntu WSL setup, an example query, and vector embedding with Ollama. [rag.zip](rag.zip) · [Setup and runnable example guide](docs/HOW_TO_IMPLEMENT.md)
 
-Grup temsilcisinin paylaşacağı tek teslim bağlantısı [SecureLens GitHub deposu](https://github.com/zehraakucuk13/SecureLens).
+The group representative will submit one link: the [SecureLens GitHub repository](https://github.com/zehraakucuk13/SecureLens).
 
 ## What the project delivers
 
