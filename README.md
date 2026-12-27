@@ -15,7 +15,7 @@ SecureLens supports Python, JavaScript, and TypeScript source. Uploaded programs
 | --- | --- |
 | Zülal Güneş | 23118080789 |
 | Fatma Zehra Küçük | 23118080700 |
-| Melih Çelik | 22112020010 |
+| Melih Çelik | C22112020010 |
 
 The delivery package includes the local RAG records, retrieval code, and a runnable example. The included `HOW_TO_IMPLEMENT.md` explains Windows Ollama and Ubuntu WSL setup, an example query, and vector embedding with Ollama. [rag.zip](rag.zip) · [Setup and runnable example guide](docs/HOW_TO_IMPLEMENT.md)
 
@@ -124,7 +124,7 @@ Alternatively, use PowerShell:
 .\start.ps1
 ```
 
-SecureLens opens at [http://127.0.0.1:8765](http://127.0.0.1:8765). The launcher uses the published port and the prepared image with `--no-build --pull never`. The **System Status** page shows whether the configured model is ready. [Docker Compose startup options](https://docs.docker.com/reference/cli/docker/compose/up/)
+SecureLens opens at [http://127.0.0.1:8765](http://127.0.0.1:8765). The launcher starts Docker Desktop if needed and waits for its Linux engine. It uses the published port and the prepared image with `--no-build --pull never`. The **System Status** page shows whether the configured model is ready. [Docker Compose startup options](https://docs.docker.com/reference/cli/docker/compose/up/)
 
 To start without opening a browser:
 

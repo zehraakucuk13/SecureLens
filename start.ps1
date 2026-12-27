@@ -9,9 +9,52 @@ Set-Location -LiteralPath $ProjectRoot
 
 Write-Host "Starting SecureLens..." -ForegroundColor Magenta
 
-if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-    Write-Host "Docker Desktop is not installed. Run setup.ps1 after installing it."
-    exit 1
+function Get-DockerEngineType {
+    try {
+        $EngineType = docker info --format "{{.OSType}}" 2>$null
+        if ($LASTEXITCODE -eq 0) {
+            return ([string]$EngineType).Trim()
+        }
+    } catch {
+        # Docker can write to stderr while the engine is starting.
+    }
+}
+
+$Docker = Get-Command docker -ErrorAction SilentlyContinue
+if (-not $Docker) {
+    throw "Docker CLI was not found. Install Docker Desktop, then open a new terminal and run setup.ps1."
+}
+
+$EngineType = Get-DockerEngineType
+if (-not $EngineType) {
+    Write-Host "Waiting for the Docker Desktop Linux engine..."
+    if (-not (Get-Process -Name "Docker Desktop" -ErrorAction SilentlyContinue)) {
+        $DockerApplication = if ($Docker.CommandType -eq "Alias") { $Docker.ResolvedCommand } else { $Docker }
+        $Desktop = @(
+            if ($DockerApplication.CommandType -eq "Application") {
+                Join-Path (Split-Path -Parent $DockerApplication.Source) "..\..\Docker Desktop.exe"
+            }
+            Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"
+            Join-Path $env:LOCALAPPDATA "Programs\DockerDesktop\Docker Desktop.exe"
+        ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+        if (-not $Desktop) {
+            throw "Docker Desktop could not be located. Open it from the Start menu, then run start.bat again."
+        }
+        Start-Process -FilePath $Desktop -WindowStyle Hidden
+    }
+
+    $Deadline = [DateTime]::UtcNow.AddMinutes(2)
+    do {
+        Start-Sleep -Seconds 2
+        $EngineType = Get-DockerEngineType
+    } until ($EngineType -or [DateTime]::UtcNow -ge $Deadline)
+}
+
+if (-not $EngineType) {
+    throw "Docker did not become ready within two minutes. Check Docker Desktop for prompts or errors, then run start.bat again."
+}
+if ($EngineType -ne "linux") {
+    throw "SecureLens requires Linux containers. Switch Docker Desktop to Linux containers, then run start.bat again."
 }
 
 docker compose up --detach --no-build --pull never --wait --wait-timeout 60
